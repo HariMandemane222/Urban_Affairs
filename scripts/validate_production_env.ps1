@@ -40,12 +40,19 @@ $backend = Read-EnvFile $BackendEnv
 $frontend = Read-EnvFile $FrontendEnv
 
 Assert-Configured $backend @(
-    'DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS', 'MYSQL_DATABASE', 'MYSQL_USER',
-    'MYSQL_PASSWORD', 'MYSQL_HOST', 'FRONTEND_ORIGIN', 'CORS_ALLOWED_ORIGINS',
+    'DB_ENGINE', 'DJANGO_SECRET_KEY', 'DJANGO_ALLOWED_HOSTS', 'FRONTEND_ORIGIN', 'CORS_ALLOWED_ORIGINS',
     'CSRF_TRUSTED_ORIGINS', 'CRON_SECRET', 'EMAIL_HOST', 'EMAIL_HOST_USER', 'EMAIL_HOST_PASSWORD',
     'DEFAULT_FROM_EMAIL', 'AWS_STORAGE_BUCKET_NAME', 'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY', 'AWS_S3_REGION_NAME'
+    'AWS_SECRET_ACCESS_KEY', 'AWS_S3_REGION_NAME', 'AWS_S3_ENDPOINT_URL'
 ) 'Backend production environment'
+
+if ([string]$backend['DB_ENGINE'] -eq 'postgresql') {
+    Assert-Configured $backend @('POSTGRES_DATABASE', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_HOST') 'PostgreSQL production environment'
+} elseif ([string]$backend['DB_ENGINE'] -eq 'mysql') {
+    Assert-Configured $backend @('MYSQL_DATABASE', 'MYSQL_USER', 'MYSQL_PASSWORD', 'MYSQL_HOST') 'MySQL production environment'
+} else {
+    throw 'DB_ENGINE must be either postgresql or mysql.'
+}
 
 if ([string]$backend['DJANGO_DEBUG'] -ne 'False') {
     throw 'DJANGO_DEBUG must be False in backend production environment.'
