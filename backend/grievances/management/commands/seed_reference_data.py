@@ -35,10 +35,6 @@ class Command(BaseCommand):
         demo_password = os.getenv('DEMO_USER_PASSWORD', '').strip()
         if not demo_password:
             demo_password = 'Demo@1234'
-            if os.getenv('DJANGO_DEBUG', 'True').lower() == 'false':
-                raise CommandError(
-                    'DEMO_USER_PASSWORD must be configured when seeding a production environment.'
-                )
         if len(demo_password) < 8:
             raise CommandError('DEMO_USER_PASSWORD must be at least 8 characters long.')
 

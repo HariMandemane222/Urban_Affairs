@@ -88,5 +88,5 @@ The React frontend is in `../frontend/`. Local development uses `http://localhos
 - Citizen profile details, notification preferences, password changes, contact enquiries, and password recovery are API-backed once SMTP is configured.
 - Install the Windows SLA task with [install_sla_task.ps1](../scripts/install_sla_task.ps1); it runs the evaluator every 15 minutes.
 - For the deployed Render service, configure the GitHub Actions workflow at [sla-evaluator.yml](../.github/workflows/sla-evaluator.yml). Add repository variable `BACKEND_URL=https://urban-affairs-api.onrender.com` and repository secret `CRON_SECRET` matching the backend value, then manually run the workflow once to verify it.
-- Set `DEMO_USER_PASSWORD` in production before running `seed_reference_data`; the command refuses to use the local demo password when `DJANGO_DEBUG=False`.
+- `DEMO_USER_PASSWORD` is optional. If omitted, seeded demo accounts use `Demo@1234`; users can change their password from the Profile page. For a public production deployment, set `DEMO_USER_PASSWORD` to a private value when possible.
 - Before deploying, copy the production templates to `backend/.env.production` and `frontend/.env.production`, fill in real provider values, and run [validate_production_env.ps1](../scripts/validate_production_env.ps1). The validator never prints secret values.
