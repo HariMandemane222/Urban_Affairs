@@ -65,6 +65,8 @@ services:
         sync: false
       - key: AWS_S3_ADDRESSING_STYLE
         value: path
+      - key: AWS_S3_SIGNATURE_VERSION
+        value: s3v4
       - key: AWS_QUERYSTRING_AUTH
         value: "True"
 

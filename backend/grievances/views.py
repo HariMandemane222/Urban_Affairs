@@ -1,4 +1,5 @@
 import secrets
+import logging
 from io import StringIO
 
 from django.conf import settings
@@ -17,6 +18,8 @@ from .models import Assignment, AuditLog, Category, CitizenFeedback, Department,
 from .permissions import IsCitizen, IsDepartmentAdmin, IsFieldWorker, IsOfficer, IsSuperAdmin
 from .serializers import CategorySerializer, DepartmentSerializer, GrievanceSerializer, NotificationSerializer, ServiceAreaSerializer, StaffGrievanceSerializer, UserSummarySerializer, WorkerTaskSerializer
 from users.models import User
+
+logger = logging.getLogger(__name__)
 
 
 def record_audit(actor, action, entity_type, entity_id, before_data=None, after_data=None):
@@ -891,7 +894,11 @@ class WorkerResolutionView(WorkerTaskMixin, APIView):
             submission = ResolutionSubmission.objects.create(assignment=assignment, submitted_by=request.user, work_performed=work, resolution_summary=resolution, materials_used=str(request.data.get('materials_used', '')).strip() or None, completion_date=completion_date, remarks=str(request.data.get('remarks', '')).strip() or None, submission_number=number, status=ResolutionSubmission.Status.SUBMITTED, submitted_at=now)
             for kind, field in (('before', 'inspection_photos'), ('after', 'after_photos')):
                 for uploaded_file in request.FILES.getlist(field):
-                    stored_path = default_storage.save(f'grievances/{assignment.grievance.public_reference}/resolution/{uploaded_file.name}', uploaded_file)
+                    try:
+                        stored_path = default_storage.save(f'grievances/{assignment.grievance.public_reference}/resolution/{uploaded_file.name}', uploaded_file)
+                    except Exception:
+                        logger.exception('Resolution evidence storage failed for grievance %s', assignment.grievance.public_reference)
+                        raise
                     attachment = GrievanceAttachment.objects.create(grievance=assignment.grievance, uploaded_by=request.user, file_path=stored_path, file_type=uploaded_file.content_type, caption=f'{kind} resolution evidence', created_at=now)
                     ResolutionSubmissionAttachment.objects.create(submission=submission, attachment=attachment, evidence_kind=kind)
             grievance = assignment.grievance
