@@ -35,6 +35,8 @@ services:
         sync: false
       - key: CRON_SECRET
         sync: false
+      - key: DEMO_USER_PASSWORD
+        sync: false
       - key: EMAIL_BACKEND
         value: django.core.mail.backends.smtp.EmailBackend
       - key: EMAIL_HOST

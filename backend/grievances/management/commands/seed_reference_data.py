@@ -1,4 +1,6 @@
-from django.core.management.base import BaseCommand
+import os
+
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from grievances.models import Category, Department, EscalationRule, SLAPolicy, UserDepartmentMembership
@@ -30,6 +32,16 @@ class Command(BaseCommand):
     help = 'Create the initial departments and frontend-compatible grievance categories.'
 
     def handle(self, *args, **options):
+        demo_password = os.getenv('DEMO_USER_PASSWORD', '').strip()
+        if not demo_password:
+            demo_password = 'Demo@1234'
+            if os.getenv('DJANGO_DEBUG', 'True').lower() == 'false':
+                raise CommandError(
+                    'DEMO_USER_PASSWORD must be configured when seeding a production environment.'
+                )
+        if len(demo_password) < 8:
+            raise CommandError('DEMO_USER_PASSWORD must be at least 8 characters long.')
+
         departments = {}
         for name, code in DEPARTMENTS:
             department, _ = Department.objects.get_or_create(
@@ -77,13 +89,17 @@ class Command(BaseCommand):
             ('shalini.rao@mail.demo', 'Shalini Rao', 'citizen'),
         ]
         for email, full_name, role in demo_users:
-            if not User.objects.filter(email=email).exists():
+            user = User.objects.filter(email=email).first()
+            if user is None:
                 User.objects.create_user(
                     email=email,
-                    password='Demo@1234',
+                    password=demo_password,
                     full_name=full_name,
                     role=role,
                 )
+            elif demo_password != 'Demo@1234' and user.check_password('Demo@1234'):
+                user.set_password(demo_password)
+                user.save(update_fields=['password', 'updated_at'])
 
         staff_departments = {
             'deptadmin@urbanaffairs.demo': 'ROADS',
