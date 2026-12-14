@@ -4,7 +4,7 @@ services:
     plan: free
     runtime: python
     rootDir: backend
-    buildCommand: pip install -r requirements.txt && python manage.py migrate --noinput && python manage.py seed_reference_data
+    buildCommand: pip install -r requirements.txt && python manage.py ensure_production_schema && python manage.py seed_reference_data
     startCommand: gunicorn config.wsgi:application
     envVars:
       - key: DB_ENGINE
