@@ -171,6 +171,7 @@ if MEDIA_STORAGE_BACKEND == 's3':
     AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY', '').strip()
     AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', '').strip()
     AWS_S3_ENDPOINT_URL = os.getenv('AWS_S3_ENDPOINT_URL', '').strip() or None
+    AWS_S3_ADDRESSING_STYLE = os.getenv('AWS_S3_ADDRESSING_STYLE', 'path').strip() or 'path'
     AWS_S3_CUSTOM_DOMAIN = os.getenv('AWS_S3_CUSTOM_DOMAIN', '').strip() or None
     if not DEBUG and not all((AWS_STORAGE_BUCKET_NAME, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_S3_REGION_NAME)):
         raise ImproperlyConfigured('S3 media storage requires bucket, access key, secret key, and region.')
@@ -182,6 +183,7 @@ if MEDIA_STORAGE_BACKEND == 's3':
                 'bucket_name': AWS_STORAGE_BUCKET_NAME,
                 'region_name': AWS_S3_REGION_NAME,
                 'endpoint_url': AWS_S3_ENDPOINT_URL,
+                'addressing_style': AWS_S3_ADDRESSING_STYLE,
                 'custom_domain': AWS_S3_CUSTOM_DOMAIN,
                 'default_acl': None,
                 'querystring_auth': env_bool('AWS_QUERYSTRING_AUTH', True),
