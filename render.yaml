@@ -64,8 +64,9 @@ services:
       - key: AWS_QUERYSTRING_AUTH
         value: "True"
 
-  - type: static_site
+  - type: web
     name: urban-affairs-web
+    runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
