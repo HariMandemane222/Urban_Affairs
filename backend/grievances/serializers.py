@@ -1,5 +1,4 @@
 from rest_framework import serializers
-from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
 from datetime import timedelta
@@ -46,8 +45,10 @@ class GrievanceAttachmentSerializer(serializers.ModelSerializer):
 
     def get_url(self, obj):
         request = self.context.get('request')
-        path = f'{settings.MEDIA_URL}{obj.file_path}'
-        return request.build_absolute_uri(path) if request else path
+        url = default_storage.url(obj.file_path)
+        if request and url.startswith('/'):
+            return request.build_absolute_uri(url)
+        return url
 
 
 class GrievanceSerializer(serializers.ModelSerializer):
