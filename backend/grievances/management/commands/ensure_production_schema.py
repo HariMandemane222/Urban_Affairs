@@ -11,15 +11,16 @@ class Command(BaseCommand):
         # A database can contain django_migrations rows from a partially
         # restored environment while the application tables are absent. In
         # that case, fake-reset only this app and let Django recreate it.
-        if 'departments' not in existing_tables:
-            call_command(
-                'migrate',
-                'grievances',
-                'zero',
-                fake=True,
-                interactive=False,
-                verbosity=0,
-            )
+        if 'departments' not in existing_tables or 'users' not in existing_tables:
+            for app_label in ('users', 'grievances'):
+                call_command(
+                    'migrate',
+                    app_label,
+                    'zero',
+                    fake=True,
+                    interactive=False,
+                    verbosity=0,
+                )
 
         call_command('migrate', interactive=False, verbosity=1)
         self.stdout.write(self.style.SUCCESS('Production schema is ready.'))

@@ -51,7 +51,6 @@ class User(AbstractBaseUser):
     REQUIRED_FIELDS = ['full_name', 'role']
 
     class Meta:
-        managed = False
         db_table = 'users'
 
     @property

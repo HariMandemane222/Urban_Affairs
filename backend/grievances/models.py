@@ -11,7 +11,6 @@ class Department(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'departments'
 
 
@@ -23,7 +22,6 @@ class UserDepartmentMembership(models.Model):
     assigned_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'user_departments'
         unique_together = (('user', 'department'),)
 
@@ -38,7 +36,6 @@ class ServiceArea(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        managed = False
         db_table = 'service_areas'
 
 
@@ -51,7 +48,6 @@ class Category(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        managed = False
         db_table = 'categories'
 
 
@@ -102,7 +98,6 @@ class Grievance(models.Model):
     closed_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
-        managed = False
         db_table = 'grievances'
         ordering = ('-submitted_at',)
 
@@ -119,7 +114,6 @@ class GrievanceEvent(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'grievance_events'
         ordering = ('created_at',)
 
@@ -134,7 +128,6 @@ class GrievanceAttachment(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'grievance_attachments'
 
 
@@ -153,7 +146,6 @@ class Assignment(models.Model):
     is_current = models.BooleanField(default=True)
 
     class Meta:
-        managed = False
         db_table = 'assignments'
         ordering = ('-assigned_at',)
 
@@ -167,7 +159,6 @@ class FieldTaskUpdate(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'field_task_updates'
         ordering = ('created_at',)
 
@@ -192,7 +183,6 @@ class ResolutionSubmission(models.Model):
     submitted_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'resolution_submissions'
         ordering = ('submission_number',)
 
@@ -203,7 +193,6 @@ class ResolutionSubmissionAttachment(models.Model):
     evidence_kind = models.CharField(max_length=50)
 
     class Meta:
-        managed = False
         db_table = 'resolution_submission_attachments'
         unique_together = (('submission', 'attachment'),)
 
@@ -217,7 +206,6 @@ class CitizenFeedback(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'citizen_feedback'
 
 
@@ -232,7 +220,6 @@ class Notification(models.Model):
     read_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
-        managed = False
         db_table = 'notifications'
         ordering = ('-created_at',)
 
@@ -248,7 +235,6 @@ class AuditLog(models.Model):
     created_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'audit_logs'
         ordering = ('-created_at',)
 
@@ -264,7 +250,6 @@ class SLAPolicy(models.Model):
     effective_from = models.DateField()
 
     class Meta:
-        managed = False
         db_table = 'sla_policies'
 
 
@@ -277,7 +262,6 @@ class EscalationRule(models.Model):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        managed = False
         db_table = 'escalation_rules'
 
 
@@ -289,5 +273,4 @@ class PlatformSetting(models.Model):
     updated_at = models.DateTimeField()
 
     class Meta:
-        managed = False
         db_table = 'platform_settings'
