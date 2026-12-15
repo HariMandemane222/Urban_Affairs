@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import authenticate
 from django.core import signing
 from django.core.mail import EmailMessage, send_mail
@@ -10,6 +12,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+
+
+logger = logging.getLogger(__name__)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -118,7 +123,20 @@ class PasswordResetRequestView(APIView):
             payload = f'{user.pk}:{user.updated_at.timestamp()}'
             token = signing.dumps(payload, salt='urban-affairs-password-reset')
             reset_url = f"{settings.FRONTEND_ORIGIN.rstrip('/')}/reset-password?token={token}"
-            send_mail('Urban Affairs password reset', f'Use this link to reset your password: {reset_url}', settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+            try:
+                send_mail(
+                    'Urban Affairs password reset',
+                    f'Use this link to reset your password: {reset_url}',
+                    settings.DEFAULT_FROM_EMAIL,
+                    [user.email],
+                    fail_silently=False,
+                )
+            except Exception:
+                logger.exception('Password reset email delivery failed for user %s', user.pk)
+                return Response(
+                    {'detail': 'The email service is temporarily unavailable. Please try again later.'},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
         return Response({'detail': 'If an active account exists, reset instructions have been sent.'})
 
 
