@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from grievances.models import AuditLog, EscalationRule, Grievance, GrievanceEvent, Notification, SLAPolicy
+from grievances.notification_email import send_notification_email
 from users.models import User
 
 
@@ -31,7 +32,13 @@ class Command(BaseCommand):
                 GrievanceEvent.objects.create(grievance=grievance, actor=None, event_type=event_type, to_status=grievance.status, note=note, metadata={'target_role': rule.target_role, 'threshold_hours': rule.threshold_hours}, created_at=now)
                 recipients = User.objects.filter(role=rule.target_role, is_active=True)
                 for recipient in recipients:
-                    Notification.objects.create(recipient=recipient, grievance=grievance, notification_type=event_type, message=f'{grievance.public_reference}: {note}', created_at=now)
+                    message = f'{grievance.public_reference}: {note}'
+                    Notification.objects.create(recipient=recipient, grievance=grievance, notification_type=event_type, message=message, created_at=now)
+                    transaction.on_commit(
+                        lambda recipient=recipient, message=message: send_notification_email(
+                            recipient, grievance, event_type, message,
+                        )
+                    )
                 AuditLog.objects.create(actor=None, action=event_type, entity_type='grievance', entity_id=grievance.id, before_data={'status': grievance.status}, after_data={'sla_policy_id': policy.id, 'threshold_hours': rule.threshold_hours}, created_at=now)
             created += 1
         self.stdout.write(self.style.SUCCESS(f'Created {created} SLA escalation event(s).'))

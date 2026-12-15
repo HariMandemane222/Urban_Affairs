@@ -16,6 +16,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 
 from .models import Assignment, AuditLog, Category, CitizenFeedback, Department, EscalationRule, FieldTaskUpdate, Grievance, GrievanceAttachment, GrievanceEvent, Notification, PlatformSetting, ResolutionSubmission, ResolutionSubmissionAttachment, ServiceArea, SLAPolicy, UserDepartmentMembership
 from .permissions import IsCitizen, IsDepartmentAdmin, IsFieldWorker, IsOfficer, IsSuperAdmin
+from .notification_email import send_notification_email
 from .serializers import CategorySerializer, DepartmentSerializer, GrievanceSerializer, NotificationSerializer, ServiceAreaSerializer, StaffGrievanceSerializer, UserSummarySerializer, WorkerTaskSerializer
 from users.models import User
 
@@ -27,7 +28,8 @@ def record_audit(actor, action, entity_type, entity_id, before_data=None, after_
 
 
 def notify(recipient, grievance, notification_type, message):
-    Notification.objects.create(recipient=recipient, grievance=grievance, notification_type=notification_type, message=message, created_at=timezone.now())
+    notification = Notification.objects.create(recipient=recipient, grievance=grievance, notification_type=notification_type, message=message, created_at=timezone.now())
+    transaction.on_commit(lambda: send_notification_email(recipient, grievance, notification.notification_type, notification.message))
 
 
 def department_scope(user):
@@ -542,6 +544,9 @@ class CitizenVerificationView(APIView):
                 return Response({'rating': 'Choose a rating from 1 to 5.'}, status=status.HTTP_400_BAD_REQUEST)
             feedback, _ = CitizenFeedback.objects.update_or_create(grievance=grievance, defaults={'citizen': request.user, 'rating': rating, 'comment': str(request.data.get('comment', '')).strip() or None, 'created_at': now})
             record_audit(request.user, 'citizen_feedback', 'grievance', grievance.id, None, {'rating': rating})
+            assignment = grievance.assignments.filter(is_current=True).select_related('officer').first()
+            if assignment and assignment.officer:
+                notify(assignment.officer, grievance, 'citizen_feedback', f'New citizen feedback was submitted for {grievance.public_reference}.')
             return Response({'rating': feedback.rating, 'comment': feedback.comment or '', 'created_at': feedback.created_at})
         else:
             return Response({'detail': 'Unknown citizen action.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -549,6 +554,9 @@ class CitizenVerificationView(APIView):
         grievance.save(update_fields=['status', 'closed_at', 'updated_at'])
         GrievanceEvent.objects.create(grievance=grievance, actor=request.user, event_type=f'citizen_{action}', from_status=old_status, to_status=grievance.status, note=note, created_at=now)
         record_audit(request.user, f'citizen_{action}', 'grievance', grievance.id, {'status': old_status}, {'status': grievance.status})
+        assignment = grievance.assignments.filter(is_current=True).select_related('officer').first()
+        if assignment and assignment.officer:
+            notify(assignment.officer, grievance, f'citizen_{action}', note)
         return Response(GrievanceSerializer(grievance, context={'request': request}).data)
 
 
@@ -625,6 +633,8 @@ class AdminReviewView(APIView):
             record_audit(request.user, 'admin_review', 'grievance', grievance.id, {'status': old_status}, {'status': grievance.status})
             if action == 'reject':
                 notify(grievance.citizen, grievance, 'grievance_rejected', note)
+            else:
+                notify(grievance.citizen, grievance, 'grievance_approved', note)
         return Response(StaffGrievanceSerializer(grievance, context={'request': request}).data)
 
 

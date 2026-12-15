@@ -5,6 +5,8 @@ from datetime import timedelta
 from django.utils import timezone
 
 from .models import Assignment, Category, CitizenFeedback, Department, FieldTaskUpdate, Grievance, GrievanceAttachment, GrievanceEvent, Notification, ResolutionSubmission, ServiceArea, SLAPolicy, UserDepartmentMembership
+from .notification_email import send_notification_email
+from users.models import User
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -119,11 +121,11 @@ class GrievanceSerializer(serializers.ModelSerializer):
                 created_at=now,
             )
             if grievance.department_id:
-                admins = UserDepartmentMembership.objects.filter(
+                admin_ids = list(UserDepartmentMembership.objects.filter(
                     department_id=grievance.department_id,
                     user__role='department_admin',
                     user__is_active=True,
-                ).values_list('user_id', flat=True)
+                ).values_list('user_id', flat=True))
                 Notification.objects.bulk_create([
                     Notification(
                         recipient_id=admin_id,
@@ -133,8 +135,17 @@ class GrievanceSerializer(serializers.ModelSerializer):
                         is_read=False,
                         created_at=now,
                     )
-                    for admin_id in admins
+                    for admin_id in admin_ids
                 ])
+                for admin in User.objects.filter(pk__in=admin_ids):
+                    transaction.on_commit(
+                        lambda admin=admin: send_notification_email(
+                            admin,
+                            grievance,
+                            'grievance_submitted',
+                            f'{grievance.public_reference} requires department review.',
+                        )
+                    )
             for uploaded_file in uploaded_files:
                 stored_path = default_storage.save(
                     f'grievances/{reference}/{uploaded_file.name}', uploaded_file,

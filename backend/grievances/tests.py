@@ -1,9 +1,11 @@
 from types import SimpleNamespace
 
+from django.core import mail
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIRequestFactory
 
 from .permissions import IsCitizen, IsDepartmentAdmin, IsFieldWorker, IsOfficer, IsSuperAdmin
+from .notification_email import send_notification_email
 from .serializers import GrievanceSerializer, WorkerTaskSerializer
 from .views import VercelSLAAssessmentView
 
@@ -44,4 +46,22 @@ class WorkflowSerializerTests(SimpleTestCase):
         request = APIRequestFactory().get('/api/v1/internal/sla/evaluate/')
         response = VercelSLAAssessmentView.as_view()(request)
         self.assertEqual(response.status_code, 401)
+
+
+class NotificationEmailTests(SimpleTestCase):
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        DEFAULT_FROM_EMAIL='alerts@example.com',
+        FRONTEND_ORIGIN='https://urban-affairs.example.com',
+    )
+    def test_workflow_notification_email_contains_grievance_details(self):
+        recipient = SimpleNamespace(email='citizen@example.com', full_name='Test Citizen')
+        grievance = SimpleNamespace(
+            public_reference='UA-2026-00001',
+            get_status_display=lambda: 'Assigned',
+        )
+        send_notification_email(recipient, grievance, 'assignment_created', 'A task was assigned to you.')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('UA-2026-00001', mail.outbox[0].body)
+        self.assertIn('A task was assigned to you.', mail.outbox[0].body)
 
