@@ -117,10 +117,10 @@ class PasswordResetRequestView(APIView):
     permission_classes = (AllowAny,)
 
     def post(self, request):
-        email = str(request.data.get('email', '')).strip().lower()
-        user = User.objects.filter(email=email, is_active=True).first()
-        if user:
-            try:
+        try:
+            email = str(request.data.get('email', '')).strip().lower()
+            user = User.objects.filter(email=email, is_active=True).first()
+            if user:
                 payload = f'{user.pk}:{user.updated_at.timestamp()}'
                 token = signing.dumps(payload, salt='urban-affairs-password-reset')
                 reset_url = f"{settings.FRONTEND_ORIGIN.rstrip('/')}/reset-password?token={token}"
@@ -131,13 +131,13 @@ class PasswordResetRequestView(APIView):
                     [user.email],
                     fail_silently=False,
                 )
-            except Exception:
-                logger.exception('Password reset request failed for user %s', user.pk)
-                return Response(
-                    {'detail': 'Password reset is temporarily unavailable. Please try again later.'},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-        return Response({'detail': 'If an active account exists, reset instructions have been sent.'})
+            return Response({'detail': 'If an active account exists, reset instructions have been sent.'})
+        except Exception:
+            logger.exception('Password reset request failed')
+            return Response(
+                {'detail': 'Password reset is temporarily unavailable. Please try again later.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
 
 class PasswordResetConfirmView(APIView):
